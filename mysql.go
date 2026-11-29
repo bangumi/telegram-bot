@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"html"
 
 	"github.com/rs/zerolog/log"
 )
@@ -22,6 +23,9 @@ func (h *handler) getUserInfo(ctx context.Context, uid int64) (User, error) {
 		return User{}, err
 	}
 
+	// DB 中存储的是 HTML 转义后的值，应用内统一使用原始值
+	user.Nickname = html.UnescapeString(user.Nickname)
+
 	return user, nil
 
 }
@@ -30,5 +34,9 @@ func (h *handler) getNotifyField(ctx context.Context, mid int64) (ChiiNotifyFiel
 	var field ChiiNotifyField
 	err := h.mysql.GetContext(ctx, &field, "SELECT ntf_id,ntf_hash,ntf_rid,ntf_title from chii_notify_field where ntf_id = ? limit 1",
 		mid)
-	return field, err
+	if err != nil {
+		return field, err
+	}
+	field.NtfTitle = html.UnescapeString(field.NtfTitle)
+	return field, nil
 }
